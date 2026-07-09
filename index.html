@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英文小勇士挑戰！</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    background:#FFF7E7; min-height:100vh; display:flex; justify-content:center;
+    overflow-x:hidden;
+  }
+  .bg-dot { position:fixed; border-radius:50%; opacity:.35; pointer-events:none; z-index:0; }
+  #app { width:100%; max-width:480px; padding:20px 16px 40px; position:relative; z-index:1; }
+
+  .card {
+    background:#fff; border-radius:24px; padding:28px 22px;
+    box-shadow:0 8px 24px rgba(30,42,80,.15); text-align:center;
+    animation:pop .35s ease;
+  }
+  @keyframes pop { from{transform:scale(.92);opacity:0} to{transform:scale(1);opacity:1} }
+
+  h1 { color:#1E2A50; font-size:26px; margin-bottom:6px; }
+  .sub { color:#8a7a45; font-size:15px; margin-bottom:20px; }
+
+  .banner {
+    background:#FFCB33; border-radius:20px; padding:18px 14px; margin-bottom:22px;
+    box-shadow:0 6px 16px rgba(30,42,80,.18);
+  }
+  .banner h1 { font-size:24px; }
+
+  .mode-btn {
+    display:block; width:100%; border:none; cursor:pointer;
+    border-radius:18px; padding:20px 16px; margin:14px 0;
+    font-size:20px; font-weight:800; color:#fff;
+    box-shadow:0 5px 0 rgba(0,0,0,.15); transition:transform .1s;
+  }
+  .mode-btn:active { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.15); }
+  .kid { background:#00B0A8; }
+  .parent { background:#FF783C; }
+  .mode-btn small { display:block; font-weight:600; font-size:13px; opacity:.9; margin-top:4px; }
+
+  .progress { display:flex; gap:6px; justify-content:center; margin-bottom:16px; }
+  .pdot { width:12px; height:12px; border-radius:50%; background:#EDE3C8; }
+  .pdot.done { background:#00B0A8; }
+  .pdot.now  { background:#FFCB33; transform:scale(1.3); }
+
+  .emoji-stage { font-size:64px; line-height:1.2; margin:10px 0 6px; letter-spacing:4px; }
+  .q-text { color:#1E2A50; font-size:20px; font-weight:800; margin-bottom:18px; }
+
+  .opt {
+    display:flex; align-items:center; justify-content:center; position:relative;
+    width:100%; border:3px solid #EDE3C8; background:#FFFDF6;
+    border-radius:16px; padding:14px 44px; margin:10px 0; cursor:pointer;
+    font-size:19px; font-weight:700; color:#1E2A50; transition:all .12s;
+  }
+  .opt-say {
+    position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    font-size:20px; opacity:.7; padding:4px; cursor:pointer;
+  }
+  .say-btn {
+    border:none; background:#FFCB33; border-radius:50%;
+    width:42px; height:42px; font-size:20px; cursor:pointer;
+    vertical-align:middle; margin-left:8px;
+    box-shadow:0 3px 0 rgba(0,0,0,.12);
+  }
+  .say-btn:active { transform:translateY(2px); box-shadow:none; }
+  .hint-btn { background:#FFE9A8; }
+  .hint-box { margin-bottom:6px; }
+  .opt:active { transform:scale(.97); }
+  .opt.right { background:#00B0A8; border-color:#00B0A8; color:#fff; animation:bounce .4s; }
+  .opt.wrong { background:#FF5C7C; border-color:#FF5C7C; color:#fff; animation:shake .4s; }
+  .opt.dim { opacity:.45; pointer-events:none; }
+  @keyframes bounce { 30%{transform:scale(1.06)} 60%{transform:scale(.97)} }
+  @keyframes shake { 25%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 75%{transform:translateX(-4px)} }
+
+  .explain {
+    background:#FFF3D6; border-radius:14px; padding:14px; margin-top:14px;
+    color:#6E5005; font-size:15px; line-height:1.6; text-align:left; display:none;
+  }
+  .next-btn {
+    display:none; margin:18px auto 0; border:none; cursor:pointer;
+    background:#1E2A50; color:#fff; font-size:18px; font-weight:800;
+    border-radius:30px; padding:13px 44px; box-shadow:0 4px 0 rgba(0,0,0,.2);
+  }
+  .next-btn:active { transform:translateY(3px); box-shadow:none; }
+
+  .score-big { font-size:56px; font-weight:900; color:#FF783C; margin:8px 0; }
+  .stars { font-size:40px; margin:6px 0 14px; }
+  .title-tag {
+    display:inline-block; background:#7C6EE1; color:#fff; font-size:20px; font-weight:800;
+    border-radius:30px; padding:10px 26px; margin-bottom:16px;
+  }
+  .cta {
+    background:#1E2A50; color:#fff; border-radius:16px; padding:16px;
+    font-size:15px; line-height:1.7; margin-top:18px; text-align:left;
+  }
+  .cta b { color:#FFCB33; }
+
+  .confetti { position:fixed; top:-20px; font-size:22px; z-index:9; animation:fall linear forwards; pointer-events:none; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
+
+  .footer-note { text-align:center; color:#b3a678; font-size:12px; margin-top:18px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============ 題庫 ============ */
+const kidQ = [
+  { e:"🐢", q:"What animal is this?", say:"What animal is this?", hint:"這是什麼動物呢？", opts:["Turtle","Dog","Cat","Bird"], a:0 },
+  { e:"🐢🐢🐢🐢", q:"How many turtles?", say:"How many turtles?", hint:"有幾隻烏龜呢？數數看！", opts:["Two","Three","Four","Five"], a:2 },
+  { e:"✈️", q:"I took a ______ to Japan.", say:"How did you get there?", hint:"我搭＿＿＿去日本。看看圖案，是搭什麼去的呢？", opts:["train","plane","boat","bus"], a:1 },
+  { e:"🚂", q:"What is this?", say:"What is this?", hint:"這是什麼交通工具呢？嗚嗚～喀噠喀噠～", opts:["Boat","Plane","Car","Train"], a:3 },
+  { e:"⛵", q:"What is this?", say:"What is this?", hint:"這是什麼交通工具呢？在水上走的喔！", opts:["Boat","Bike","Train","Plane"], a:0 },
+  { e:"🐶", q:"What animal is this?", say:"What animal is this?", hint:"這是什麼動物呢？汪汪！", opts:["Cat","Dog","Rabbit","Fish"], a:1 },
+  { e:"🍌", q:"What color is a banana?", say:"What color is a banana?", hint:"香蕉是什麼顏色呢？", opts:["Red","Blue","Yellow","Green"], a:2 },
+  { e:"🍎", q:"What is this?", say:"What is this?", hint:"這是什麼水果呢？", opts:["Banana","Orange","Grape","Apple"], a:3 },
+  { e:"🐟🐟🐟", q:"How many fish?", say:"How many fish?", hint:"有幾條魚呢？數數看！", opts:["Three","Four","One","Six"], a:0 },
+  { e:"👋", q:"What do you say when class is over?", say:"What do you say when class is over?", hint:"下課的時候，要跟老師說什麼呢？", opts:["Hello!","Goodbye!","Thank you!","Sorry!"], a:1 },
+];
+
+const parentQ = [
+  { e:"📺", q:"幼兒能從「被動看影片」有效學會語言嗎？",
+    opts:["可以，多看就會","幾乎不行","看卡通就可以"], a:1,
+    ex:"研究發現，幼兒幾乎無法從被動影像學會語言；「有來有往的即時互動」才是關鍵。被動看影片和真人互動，是兩回事！" },
+  { e:"🩺", q:"對螢幕最嚴格的美國兒科學會，唯一的「螢幕例外」是？",
+    opts:["教育類 App","益智卡通","真人即時視訊互動"], a:2,
+    ex:"美國兒科學會（AAP）把「真人即時視訊」列為幼兒螢幕建議的唯一例外——因為螢幕另一端有真人跟孩子互動。" },
+  { e:"🎓", q:"研究中成效最顯著、而且年紀越小效果越好的教學方式是？",
+    opts:["一對一教學","大班團體課","自己看教材"], a:0,
+    ex:"大型統合分析發現一對一教學成效最顯著；哈佛學者更用隨機對照實驗證實，一對一能提升學業表現，連學習動機和自信都變好。" },
+  { e:"🧗", q:"孩子答錯時，哪種回應最能幫助學習？",
+    opts:["直接給正確答案","責備他不專心","給提示，讓他再試一次"], a:2,
+    ex:"這就是「鷹架式引導」：從做得到的地方開始，答錯給提示再試。難度落在「有點挑戰、但搆得到」，正是學習發生的關鍵區間。" },
+  { e:"🧠", q:"讓孩子專注、記得住的關鍵機制是？",
+    opts:["主動提取＋即時回饋","重複抄寫","安靜聽講"], a:0,
+    ex:"高頻率問答＋小遊戲，讓大腦一直「開機」。每一次回答都是主動提取＋即時回饋——孩子以為在玩，其實每題都在練習。" },
+  { e:"⏰", q:"對一年級的孩子，一堂課的理想長度比較接近？",
+    opts:["25 分鐘左右","90 分鐘","越長越有效"], a:0,
+    ex:"低年級孩子的注意力有限，短時間、高密度的互動，比長時間被動聽課有效得多。25 分鐘的一對一課程，剛好落在孩子撐得住的區間。" },
+  { e:"🗣️", q:"語言學習中，哪種做法讓孩子進步更快？",
+    opts:["老師講、孩子安靜聽","孩子高頻率開口回答","先把文法背熟再開口"], a:1,
+    ex:"「開口回答」就是主動提取，比被動聽講更能鞏固記憶。這也是為什麼課堂上老師每一兩分鐘就丟出一個問題讓孩子回答。" },
+  { e:"📱", q:"關於孩子使用 3C，比較健康的思考方式是？",
+    opts:["完全禁止最安全","重點是內容讓孩子當觀眾還是主角","時間到就好，內容不重要"], a:1,
+    ex:"與其糾結「要不要讓孩子碰螢幕」，不如問：螢幕裡的內容，是把孩子變成觀眾，還是變成主角？互動品質才是關鍵。" },
+  { e:"🔍", q:"判斷一門課適不適合自己的孩子，最準的方法是？",
+    opts:["看廣告和評價","比較價格","帶孩子實際體驗，觀察他的反應"], a:2,
+    ex:"每個孩子都不一樣，帶孩子實際體驗一次、觀察他的反應最準。下課後還意猶未盡地分享學到的內容，就是最好的訊號。" },
+  { e:"🪑", q:"陪孩子上一對一課程時，家長最好的角色是？",
+    opts:["幫孩子搶答，免得冷場","在旁陪伴觀察，把主角留給孩子","孩子一答錯就立刻糾正"], a:1,
+    ex:"一對一課堂上，老師的提問與回饋都屬於孩子。答錯正是鷹架式引導的機會——老師會給提示讓他再試，家長陪伴觀察就好。" },
+];
+
+/* ============ 狀態 ============ */
+let mode, qs, idx, score;
+const app = document.getElementById("app");
+
+/* 背景圓點 */
+const tints=["#F5C9B4","#B4E3E0","#F7C3CE","#D8D3F3","#F7E3B0"];
+for(let i=0;i<18;i++){
+  const d=document.createElement("div"); d.className="bg-dot";
+  const s=8+Math.random()*16;
+  d.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}vw;top:${Math.random()*100}vh;background:${tints[i%5]}`;
+  document.body.appendChild(d);
+}
+
+/* ============ 首頁 ============ */
+function home(){
+  app.innerHTML = `
+    <div class="banner"><h1>🌟 英文小勇士挑戰 🌟</h1>
+      <div style="color:#6E5005;font-size:14px;font-weight:700;margin-top:4px">隔著螢幕上課，真的學得到嗎？玩玩看就知道！</div>
+    </div>
+    <div class="card">
+      <h1>選一個關卡開始！</h1>
+      <p class="sub">職治師爸爸設計・親子都能玩</p>
+      <button class="mode-btn kid" onclick="start('kid')">👦 孩子挑戰區
+        <small>10 題全英文小遊戲<br>🔊 唸給你聽・💡 中文提示</small></button>
+      <button class="mode-btn parent" onclick="start('parent')">👨‍👩‍👦 家長觀念關
+        <small>10 題「有效學習」觀念挑戰，測完漲知識</small></button>
+    </div>
+    <p class="footer-note">#OiKID #兒童線上英文 #一對一教學 #遊戲式學習</p>`;
+}
+
+/* ============ 出題 ============ */
+function start(m){ mode=m; qs=(m==="kid")?kidQ:parentQ; idx=0; score=0; render(); }
+
+function render(){
+  const q=qs[idx];
+  const dots=qs.map((_,i)=>`<div class="pdot ${i<idx?"done":i===idx?"now":""}"></div>`).join("");
+  const isKid = mode==="kid";
+  app.innerHTML = `
+    <div class="progress">${dots}</div>
+    <div class="card">
+      <div class="emoji-stage">${q.e}</div>
+      <div class="q-text">${q.q}
+        ${isKid?`<button class="say-btn" onclick="speak('${q.say}')" title="聽題目">🔊</button>
+        <button class="say-btn hint-btn" onclick="showHint()" title="中文提示">💡</button>`:""}
+      </div>
+      ${isKid?`<div class="explain hint-box" id="hint">💡 ${q.hint}</div>`:""}
+      ${q.opts.map((o,i)=>`
+        <button class="opt" onclick="pick(this,${i})">${o}
+          ${isKid?`<span class="opt-say" onclick="event.stopPropagation();speak('${o.replace("'","")}')">🔊</span>`:""}
+        </button>`).join("")}
+      <div class="explain" id="ex"></div>
+      <button class="next-btn" id="nx" onclick="next()">下一題 ➜</button>
+    </div>`;
+  if(isKid) setTimeout(()=>speak(q.say), 400);
+}
+
+function showHint(){
+  const h=document.getElementById("hint");
+  if(h) h.style.display = (h.style.display==="block") ? "none" : "block";
+}
+
+/* ============ 發音（Web Speech API）============ */
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="en-US"; u.rate=0.85; u.pitch=1.1;
+  const vs=speechSynthesis.getVoices();
+  const v=vs.find(x=>x.lang.startsWith("en") && /female|samantha|karen|zira|google us/i.test(x.name)) || vs.find(x=>x.lang.startsWith("en"));
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+if("speechSynthesis" in window){ speechSynthesis.getVoices(); }
+
+function pick(btn,i){
+  const q=qs[idx];
+  const opts=document.querySelectorAll(".opt");
+  opts.forEach(o=>o.classList.add("dim"));
+  if(i===q.a){ btn.classList.remove("dim"); btn.classList.add("right"); score++; cheer(6); }
+  else{
+    btn.classList.remove("dim"); btn.classList.add("wrong");
+    opts[q.a].classList.remove("dim"); opts[q.a].classList.add("right");
+  }
+  if(mode==="kid") setTimeout(()=>speak(q.opts[q.a].replace("'","")), 300);
+  if(q.ex){ const ex=document.getElementById("ex"); ex.innerHTML="💡 "+q.ex; ex.style.display="block"; }
+  const nx=document.getElementById("nx");
+  nx.style.display="block";
+  if(idx===qs.length-1) nx.textContent="看成績 🏆";
+}
+
+function next(){ idx++; (idx<qs.length)?render():finish(); }
+
+/* ============ 結果 ============ */
+function finish(){
+  const total=qs.length, pct=score/total;
+  let stars, title;
+  if(pct===1){ stars="⭐⭐⭐⭐⭐"; title = mode==="kid"?"超級英文小勇士！":"神隊友爸媽！"; }
+  else if(pct>=0.7){ stars="⭐⭐⭐⭐"; title = mode==="kid"?"英文小達人！":"觀念滿分爸媽！"; }
+  else if(pct>=0.4){ stars="⭐⭐⭐"; title = mode==="kid"?"潛力小星星！":"好學爸媽！"; }
+  else { stars="⭐⭐"; title = mode==="kid"?"勇敢挑戰者！":"新手爸媽加油！"; }
+  cheer(30);
+  app.innerHTML = `
+    <div class="card">
+      <div class="title-tag">${title}</div>
+      <div class="score-big">${score} / ${total}</div>
+      <div class="stars">${stars}</div>
+      <p style="color:#1E2A50;font-size:16px;font-weight:700">
+        ${mode==="kid" ? "太棒了！每一次回答，都是一次學習！" : "關鍵從來不是螢幕，而是螢幕另一端有沒有真人跟孩子互動。"}
+      </p>
+      <div class="cta">
+        ${mode==="kid"
+          ? "喜歡這種邊玩邊學的感覺嗎？<b>OiKID 一對一真人線上英文課</b>就是這樣上課的——老師的眼神、提問、回饋，25 分鐘都只屬於你的孩子。"
+          : "與其糾結「要不要讓孩子碰螢幕」，不如問：螢幕裡的內容，是把孩子變成<b>觀眾</b>，還是變成<b>主角</b>？帶孩子實際體驗一堂 <b>OiKID</b>，觀察他的反應最準！"}
+      </div>
+      <button class="next-btn" style="display:block" onclick="start(mode)">再玩一次 🔄</button>
+      <button class="next-btn" style="display:block;background:#7C6EE1" onclick="home()">回首頁 🏠</button>
+    </div>
+    <p class="footer-note">#OiKID #兒童線上英文 #一對一教學 #遊戲式學習</p>`;
+}
+
+/* ============ 彩帶 ============ */
+function cheer(n){
+  const em=["🎉","⭐","✨","🎈","💛"];
+  for(let i=0;i<n;i++){
+    const c=document.createElement("div"); c.className="confetti";
+    c.textContent=em[Math.floor(Math.random()*em.length)];
+    c.style.left=Math.random()*100+"vw";
+    c.style.animationDuration=(1.6+Math.random()*1.6)+"s";
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),3500);
+  }
+}
+
+home();
+</script>
+</body>
+</html>
